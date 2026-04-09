@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Cosmic</title>
+<style>
+* { margin: 0; padding: 0; }
+body { background: #000; overflow: hidden; cursor: none; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+let W, H;
+const resize = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
+resize();
+addEventListener('resize', resize);
+
+let mx = W / 2, my = H / 2, mouseDown = false;
+addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+addEventListener('mousedown', () => mouseDown = true);
+addEventListener('mouseup', () => mouseDown = false);
+addEventListener('touchmove', e => { mx = e.touches[0].clientX; my = e.touches[0].clientY; e.preventDefault(); }, { passive: false });
+addEventListener('touchstart', e => { mouseDown = true; mx = e.touches[0].clientX; my = e.touches[0].clientY; });
+addEventListener('touchend', () => mouseDown = false);
+
+const NUM = 400;
+const px = new Float32Array(NUM);
+const py = new Float32Array(NUM);
+const vx = new Float32Array(NUM);
+const vy = new Float32Array(NUM);
+const sizes = new Float32Array(NUM);
+const hues = new Float32Array(NUM);
+const orbits = new Float32Array(NUM);
+
+for (let i = 0; i < NUM; i++) {
+  px[i] = Math.random() * W;
+  py[i] = Math.random() * H;
+  vx[i] = (Math.random() - 0.5) * 2;
+  vy[i] = (Math.random() - 0.5) * 2;
+  sizes[i] = Math.random() * 2.5 + 0.8;
+  hues[i] = Math.random() * 60;
+  orbits[i] = Math.random() * 0.5 + 0.3;
+}
+
+// Pre-render particle sprites for different hues (avoids per-frame gradient creation)
+const spriteCount = 12;
+const spriteSize = 32;
+const sprites = [];
+for (let i = 0; i < spriteCount; i++) {
+  const sc = document.createElement('canvas');
+  sc.width = sc.height = spriteSize * 2;
+  const sctx = sc.getContext('2d');
+  const hue = (i / spriteCount) * 360;
+  const g = sctx.createRadialGradient(spriteSize, spriteSize, 0, spriteSize, spriteSize, spriteSize);
+  g.addColorStop(0, `hsla(${hue}, 100%, 90%, 1)`);
+  g.addColorStop(0.15, `hsla(${hue}, 100%, 70%, 0.6)`);
+  g.addColorStop(0.5, `hsla(${hue}, 100%, 50%, 0.15)`);
+  g.addColorStop(1, `hsla(${hue}, 100%, 50%, 0)`);
+  sctx.fillStyle = g;
+  sctx.fillRect(0, 0, spriteSize * 2, spriteSize * 2);
+  sprites.push(sc);
+}
+
+// Static stars
+const starCanvas = document.createElement('canvas');
+function createStars() {
+  starCanvas.width = W;
+  starCanvas.height = H;
+  const sctx = starCanvas.getContext('2d');
+  for (let i = 0; i < 300; i++) {
+    sctx.beginPath();
+    sctx.arc(Math.random() * W, Math.random() * H, Math.random() * 1.2, 0, Math.PI * 2);
+    sctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.4 + 0.1})`;
+    sctx.fill();
+  }
+}
+createStars();
+addEventListener('resize', () => { resize(); createStars(); });
+
+// Burst on click
+addEventListener('click', e => {
+  for (let i = 0; i < NUM; i++) {
+    const ddx = px[i] - e.clientX;
+    const ddy = py[i] - e.clientY;
+    const dist = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
+    if (dist < 250) {
+      const power = (1 - dist / 250) * 12;
+      vx[i] += (ddx / dist) * power;
+      vy[i] += (ddy / dist) * power;
+    }
+  }
+});
+
+function animate() {
+  // Fade
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars
+  ctx.drawImage(starCanvas, 0, 0);
+
+  const ho = (Date.now() * 0.015) % 360;
+  const attract = mouseDown ? 18 : 4;
+  const range = mouseDown ? 400 : 200;
+  const rangeSq = range * range;
+
+  // Update physics
+  const t = Date.now() * 0.0003;
+  for (let i = 0; i < NUM; i++) {
+    const dx = mx - px[i];
+    const dy = my - py[i];
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq < rangeSq && distSq > 1) {
+      const dist = Math.sqrt(distSq);
+      const strength = attract / (dist + 50);
+      const angle = Math.atan2(dy, dx);
+      const ox = Math.cos(angle + 1.57) * orbits[i];
+      const oy = Math.sin(angle + 1.57) * orbits[i];
+      vx[i] += (dx / dist) * strength + ox * (mouseDown ? 2 : 0.4);
+      vy[i] += (dy / dist) * strength + oy * (mouseDown ? 2 : 0.4);
+    }
+
+    // Drift
+    vx[i] += Math.sin(t + py[i] * 0.008) * 0.015;
+    vy[i] += Math.cos(t * 1.3 + px[i] * 0.008) * 0.015;
+
+    // Damping
+    vx[i] *= 0.98;
+    vy[i] *= 0.98;
+
+    // Speed cap
+    const spd = vx[i] * vx[i] + vy[i] * vy[i];
+    if (spd > 64) {
+      const s = 8 / Math.sqrt(spd);
+      vx[i] *= s;
+      vy[i] *= s;
+    }
+
+    px[i] += vx[i];
+    py[i] += vy[i];
+
+    // Wrap
+    if (px[i] < -20) px[i] += W + 40;
+    else if (px[i] > W + 20) px[i] -= W + 40;
+    if (py[i] < -20) py[i] += H + 40;
+    else if (py[i] > H + 20) py[i] -= H + 40;
+  }
+
+  // Draw particles using sprites (additive blend)
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < NUM; i++) {
+    const speed = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
+    const hue = (hues[i] + ho + speed * 12) % 360;
+    const spriteIdx = Math.floor((hue / 360) * spriteCount) % spriteCount;
+    const s = sizes[i] * (1.5 + speed * 0.3);
+    ctx.globalAlpha = Math.min(1, 0.5 + speed * 0.15);
+    ctx.drawImage(sprites[spriteIdx], px[i] - s * 2, py[i] - s * 2, s * 4, s * 4);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+
+  // Cursor glow
+  const cs = mouseDown ? 60 : 30;
+  const cg = ctx.createRadialGradient(mx, my, 0, mx, my, cs);
+  cg.addColorStop(0, `hsla(${ho}, 100%, 85%, ${mouseDown ? 0.5 : 0.2})`);
+  cg.addColorStop(1, 'hsla(0,0%,0%,0)');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.arc(mx, my, cs, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cursor dot
+  ctx.beginPath();
+  ctx.arc(mx, my, 2, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>

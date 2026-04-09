@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nataraja 20" on Stand Beside Desk</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111827; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; overflow-x: hidden; }
+  h1 { text-align: center; padding: 20px 20px 5px; color: #FFD700; font-size: 22px; }
+  .sub { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 15px; }
+  .container { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; padding: 10px 24px 24px; }
+  .scene { background: #1e293b; border-radius: 16px; border: 1px solid #334155; padding: 20px; }
+  .scene.wide { flex: 1; min-width: 700px; max-width: 950px; }
+  .scene.half { flex: 1; min-width: 320px; max-width: 460px; }
+  .scene h2 { color: #94a3b8; font-size: 13px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px; text-align: center; }
+  canvas { width: 100%; border-radius: 10px; }
+  .verdict { text-align: center; padding: 10px 30px 30px; max-width: 900px; margin: 0 auto; }
+  .verdict p { background: linear-gradient(135deg, #1a3a1a, #1e293b); border: 1px solid #22c55e; border-radius: 12px; padding: 16px 24px; font-size: 15px; color: #86efac; line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<h1>20" Brass Nataraja on a Stand — Beside Your Desk</h1>
+<p class="sub">Sleep Company Desk (160×70cm) + Side Stand with Nataraja</p>
+
+<div class="container">
+  <div class="scene wide">
+    <h2>Front View — Your Setup</h2>
+    <canvas id="front" width="900" height="560"></canvas>
+  </div>
+</div>
+
+<div class="container">
+  <div class="scene half">
+    <h2>Top View — Room Layout</h2>
+    <canvas id="top" width="440" height="400"></canvas>
+  </div>
+  <div class="scene half">
+    <h2>Your Eye Level (Seated)</h2>
+    <canvas id="eyelevel" width="440" height="400"></canvas>
+  </div>
+</div>
+
+<div class="verdict">
+  <p>The 20" Nataraja on a stand beside your desk creates a mini art corner — visible from your seat but not in your way. The fire ring sits right around your eye level when seated, making it a stunning side presence. Your full desk stays free for work. Simply elegant.</p>
+</div>
+
+<script>
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, color, lw) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw || 1.5;
+  ctx.stroke();
+  const isV = Math.abs(x2 - x1) < 2;
+  if (isV) {
+    ctx.beginPath(); ctx.moveTo(x1 - 5, y1); ctx.lineTo(x1 + 5, y1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2 - 5, y2); ctx.lineTo(x2 + 5, y2); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(x1, y1 - 4); ctx.lineTo(x1, y1 + 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2 - 4); ctx.lineTo(x2, y2 + 4); ctx.stroke();
+  }
+}
+
+function drawNataraja(ctx, cx, baseY, s) {
+  const brass = '#CD9B1D';
+  const darkBrass = '#92702a';
+  const ringR = 0.42 * 51 * s * 0.5; // proportional ring
+
+  // Base tiers
+  ctx.fillStyle = darkBrass;
+  roundRect(ctx, cx - 11*s, baseY - 3.5*s, 22*s, 3.5*s, 2);
+  ctx.fill();
+  ctx.fillStyle = brass;
+  roundRect(ctx, cx - 9*s, baseY - 6*s, 18*s, 3*s, 2);
+  ctx.fill();
+  ctx.fillStyle = darkBrass;
+  roundRect(ctx, cx - 8*s, baseY - 8*s, 16*s, 2.5*s, 2);
+  ctx.fill();
+
+  // Ring
+  const ringCY = baseY - 8*s - ringR - 3*s;
+
+  // Glow
+  ctx.beginPath();
+  ctx.arc(cx, ringCY, ringR + 4*s*0.3, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 140, 0, 0.12)';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  // Ring
+  ctx.beginPath();
+  ctx.arc(cx, ringCY, ringR, 0, Math.PI * 2);
+  const rg = ctx.createLinearGradient(cx - ringR, ringCY, cx + ringR, ringCY);
+  rg.addColorStop(0, '#8B6914'); rg.addColorStop(0.3, '#DAA520'); rg.addColorStop(0.5, '#FFD700'); rg.addColorStop(0.7, '#DAA520'); rg.addColorStop(1, '#8B6914');
+  ctx.strokeStyle = rg;
+  ctx.lineWidth = Math.max(3, 4*s*0.3);
+  ctx.stroke();
+
+  // Inner ring
+  ctx.beginPath();
+  ctx.arc(cx, ringCY, ringR * 0.88, 0, Math.PI * 2);
+  ctx.strokeStyle = '#B8860B';
+  ctx.lineWidth = Math.max(1, 2*s*0.3);
+  ctx.stroke();
+
+  // Flames
+  const nf = 28;
+  for (let i = 0; i < nf; i++) {
+    const a = (i / nf) * Math.PI * 2;
+    const r1 = ringR + 2;
+    const r2 = ringR + 6 + Math.sin(i * 3) * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a)*r1, ringCY + Math.sin(a)*r1);
+    ctx.lineTo(cx + Math.cos(a)*r2, ringCY + Math.sin(a)*r2);
+    ctx.strokeStyle = i % 3 === 0 ? '#FF4500' : '#FF8C00';
+    ctx.lineWidth = Math.max(1.5, 2*s*0.3);
+    ctx.stroke();
+  }
+
+  // Gemstone dots on ring
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const dotR = ringR * 0.94;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a)*dotR, ringCY + Math.sin(a)*dotR, Math.max(1.5, 2*s*0.2), 0, Math.PI*2);
+    const colors = ['#00CED1', '#FF1493', '#32CD32', '#4169E1', '#FF6347'];
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+  }
+
+  // Body
+  ctx.fillStyle = brass;
+  ctx.beginPath();
+  ctx.ellipse(cx, ringCY + ringR*0.15, ringR*0.2, ringR*0.48, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Head
+  ctx.beginPath();
+  ctx.arc(cx, ringCY - ringR*0.35, ringR*0.16, 0, Math.PI*2);
+  ctx.fill();
+
+  // Crown
+  ctx.beginPath();
+  ctx.moveTo(cx - ringR*0.1, ringCY - ringR*0.48);
+  ctx.lineTo(cx, ringCY - ringR*0.75);
+  ctx.lineTo(cx + ringR*0.1, ringCY - ringR*0.48);
+  ctx.fill();
+
+  // Hair fans
+  ctx.beginPath();
+  ctx.moveTo(cx - ringR*0.06, ringCY - ringR*0.45);
+  ctx.lineTo(cx - ringR*0.48, ringCY - ringR*0.58);
+  ctx.lineTo(cx - ringR*0.06, ringCY - ringR*0.38);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx + ringR*0.06, ringCY - ringR*0.45);
+  ctx.lineTo(cx + ringR*0.48, ringCY - ringR*0.58);
+  ctx.lineTo(cx + ringR*0.06, ringCY - ringR*0.38);
+  ctx.fill();
+
+  // Arms
+  ctx.strokeStyle = brass;
+  ctx.lineWidth = Math.max(2.5, 3*s*0.3);
+  ctx.lineCap = 'round';
+  // Upper R
+  ctx.beginPath(); ctx.moveTo(cx + ringR*0.14, ringCY - ringR*0.05); ctx.lineTo(cx + ringR*0.58, ringCY - ringR*0.48); ctx.stroke();
+  // Upper L
+  ctx.beginPath(); ctx.moveTo(cx - ringR*0.14, ringCY - ringR*0.05); ctx.lineTo(cx - ringR*0.58, ringCY - ringR*0.48); ctx.stroke();
+  // Lower R
+  ctx.beginPath(); ctx.moveTo(cx + ringR*0.14, ringCY + ringR*0.06); ctx.lineTo(cx + ringR*0.45, ringCY - ringR*0.12); ctx.stroke();
+  // Lower L
+  ctx.beginPath(); ctx.moveTo(cx - ringR*0.14, ringCY + ringR*0.06); ctx.lineTo(cx - ringR*0.35, ringCY + ringR*0.28); ctx.stroke();
+
+  // Drum (upper right hand)
+  ctx.fillStyle = brass;
+  ctx.beginPath();
+  ctx.ellipse(cx + ringR*0.62, ringCY - ringR*0.52, ringR*0.06, ringR*0.08, 0.3, 0, Math.PI*2);
+  ctx.fill();
+
+  // Fire (upper left hand)
+  ctx.fillStyle = '#FF4500';
+  ctx.beginPath();
+  ctx.moveTo(cx - ringR*0.55, ringCY - ringR*0.55);
+  ctx.lineTo(cx - ringR*0.62, ringCY - ringR*0.68);
+  ctx.lineTo(cx - ringR*0.68, ringCY - ringR*0.52);
+  ctx.fill();
+
+  // Legs
+  ctx.strokeStyle = brass;
+  ctx.beginPath(); ctx.moveTo(cx + ringR*0.04, ringCY + ringR*0.48); ctx.lineTo(cx + ringR*0.06, ringCY + ringR*0.82); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - ringR*0.04, ringCY + ringR*0.4); ctx.lineTo(cx - ringR*0.32, ringCY + ringR*0.22); ctx.stroke();
+
+  // Apasmara
+  ctx.fillStyle = darkBrass;
+  ctx.beginPath();
+  ctx.ellipse(cx, ringCY + ringR*0.78, ringR*0.14, ringR*0.06, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  return { ringCY, ringR };
+}
+
+// ====== FRONT VIEW ======
+(function() {
+  const c = document.getElementById('front');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+
+  // Background — room feel
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0c1221');
+  bg.addColorStop(0.6, '#141e33');
+  bg.addColorStop(1, '#1a2540');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Wall line
+  ctx.strokeStyle = '#1e2d4a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.35);
+  ctx.lineTo(W, H * 0.35);
+  ctx.stroke();
+
+  // Subtle wall texture lines
+  for (let i = 0; i < 5; i++) {
+    ctx.strokeStyle = 'rgba(30,45,74,0.3)';
+    ctx.beginPath();
+    ctx.moveTo(0, H*0.35 - i*40);
+    ctx.lineTo(W, H*0.35 - i*40);
+    ctx.stroke();
+  }
+
+  const floorY = H - 35;
+  const S = 2.6; // px per cm
+
+  // Floor
+  const floorGrad = ctx.createLinearGradient(0, floorY, 0, H);
+  floorGrad.addColorStop(0, '#2a3550');
+  floorGrad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(0, floorY, W, 35);
+
+  // Floor line
+  ctx.strokeStyle = '#3a4a6a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, floorY);
+  ctx.lineTo(W, floorY);
+  ctx.stroke();
+
+  // === DESK (right side of scene) ===
+  const deskH = 75 * S;
+  const deskTopY = floorY - deskH;
+  const deskW = 300;
+  const deskX = W - deskW - 60;
+
+  // Desk legs
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(deskX + 25, deskTopY + 7, 7, deskH - 7);
+  ctx.fillRect(deskX + deskW - 32, deskTopY + 7, 7, deskH - 7);
+  ctx.fillRect(deskX + 8, floorY - 5, 42, 5);
+  ctx.fillRect(deskX + deskW - 50, floorY - 5, 42, 5);
+
+  // Desktop
+  ctx.fillStyle = '#f1f5f9';
+  ctx.shadowColor = 'rgba(0,0,0,0.25)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
+  roundRect(ctx, deskX, deskTopY, deskW, 7, 3);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Laptop on desk
+  const lx = deskX + 80;
+  const lby = deskTopY - 2;
+  ctx.fillStyle = '#374151';
+  roundRect(ctx, lx, lby, 110, 4, 2);
+  ctx.fill();
+  ctx.fillStyle = '#1f2937';
+  roundRect(ctx, lx - 1, lby - 82, 112, 82, 3);
+  ctx.fill();
+  const sg = ctx.createLinearGradient(lx + 7, lby - 74, lx + 7, lby - 8);
+  sg.addColorStop(0, '#1e3a5f'); sg.addColorStop(1, '#0f2744');
+  ctx.fillStyle = sg;
+  roundRect(ctx, lx + 7, lby - 74, 96, 66, 2);
+  ctx.fill();
+  ctx.fillStyle = '#4b6a8a';
+  ctx.font = '9px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Your Laptop', lx + 55, lby - 38);
+
+  // Mug on desk
+  ctx.fillStyle = '#d1d5db';
+  roundRect(ctx, deskX + 220, lby - 22, 15, 22, 3);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(deskX + 235, lby - 11, 6, -Math.PI/2, Math.PI/2);
+  ctx.strokeStyle = '#d1d5db';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // "Your Desk" label
+  ctx.fillStyle = '#64748b';
+  ctx.font = '11px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Your Sleep Company Desk', deskX + deskW/2, deskTopY + 22);
+
+  // === STAND (left of desk, with gap) ===
+  const standTopH = 70 * S; // 70cm stand height (typical side table)
+  const standTopY = floorY - standTopH;
+  const standW = 80;
+  const standX = deskX - standW - 55;
+
+  // Stand legs
+  ctx.fillStyle = '#5c4a32';
+  ctx.fillRect(standX + 8, standTopY + 6, 6, standTopH - 6);
+  ctx.fillRect(standX + standW - 14, standTopY + 6, 6, standTopH - 6);
+
+  // Cross bar
+  ctx.fillRect(standX + 8, standTopY + standTopH * 0.55, standW - 16, 4);
+
+  // Stand top
+  ctx.fillStyle = '#7a6340';
+  ctx.shadowColor = 'rgba(0,0,0,0.2)';
+  ctx.shadowBlur = 6;
+  roundRect(ctx, standX - 5, standTopY, standW + 10, 7, 3);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // === NATARAJA on the stand ===
+  const statueS = 2.6;
+  const statueCX = standX + standW / 2;
+  const statueBaseY = standTopY - 1;
+
+  const { ringCY, ringR } = drawNataraja(ctx, statueCX, statueBaseY, statueS);
+
+  // Warm glow behind statue
+  const glowGrad = ctx.createRadialGradient(statueCX, ringCY, 5, statueCX, ringCY, ringR * 1.8);
+  glowGrad.addColorStop(0, 'rgba(255, 180, 50, 0.06)');
+  glowGrad.addColorStop(1, 'rgba(255, 180, 50, 0)');
+  ctx.fillStyle = glowGrad;
+  ctx.fillRect(statueCX - ringR*2, ringCY - ringR*2, ringR*4, ringR*4);
+
+  // Redraw statue on top of glow
+  drawNataraja(ctx, statueCX, statueBaseY, statueS);
+
+  // === PERSON silhouette (seated at desk) ===
+  const chairX = deskX + 60;
+  const seatY = floorY - 45 * S; // seat at ~45cm
+
+  // Chair back
+  ctx.fillStyle = '#2d3748';
+  roundRect(ctx, chairX - 25, seatY - 55, 50, 60, 6);
+  ctx.fill();
+  // Chair seat
+  ctx.fillStyle = '#374151';
+  roundRect(ctx, chairX - 28, seatY, 56, 8, 3);
+  ctx.fill();
+  // Chair base
+  ctx.fillStyle = '#4a5568';
+  ctx.fillRect(chairX - 2, seatY + 8, 4, floorY - seatY - 18);
+  // Chair wheels
+  ctx.fillRect(chairX - 20, floorY - 8, 40, 4);
+  ctx.beginPath(); ctx.arc(chairX - 18, floorY - 3, 4, 0, Math.PI*2); ctx.fillStyle='#4a5568'; ctx.fill();
+  ctx.beginPath(); ctx.arc(chairX + 18, floorY - 3, 4, 0, Math.PI*2); ctx.fill();
+
+  // Person (simple)
+  // Head
+  ctx.fillStyle = '#a0826d';
+  ctx.beginPath();
+  ctx.arc(chairX, seatY - 70, 14, 0, Math.PI * 2);
+  ctx.fill();
+  // Body
+  ctx.fillStyle = '#4a6fa5';
+  roundRect(ctx, chairX - 14, seatY - 55, 28, 48, 4);
+  ctx.fill();
+  // Arms reaching to desk
+  ctx.strokeStyle = '#a0826d';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(chairX + 14, seatY - 35);
+  ctx.quadraticCurveTo(chairX + 50, seatY - 25, deskX + 90, deskTopY - 4);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(chairX + 12, seatY - 30);
+  ctx.quadraticCurveTo(chairX + 45, seatY - 18, deskX + 110, deskTopY - 4);
+  ctx.stroke();
+  // Legs
+  ctx.strokeStyle = '#374151';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(chairX - 5, seatY);
+  ctx.lineTo(chairX - 10, seatY + 40);
+  ctx.lineTo(chairX - 5, seatY + 75);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(chairX + 5, seatY);
+  ctx.lineTo(chairX + 10, seatY + 40);
+  ctx.lineTo(chairX + 15, seatY + 75);
+  ctx.stroke();
+
+  // Eye level line
+  const eyeY = seatY - 70;
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(134, 239, 172, 0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(chairX + 16, eyeY);
+  ctx.lineTo(statueCX, eyeY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#86efac';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Eye level', (chairX + statueCX) / 2, eyeY - 6);
+
+  // === DIMENSION LABELS ===
+
+  // Statue height
+  const statueTopY = ringCY - ringR - 10;
+  drawArrow(ctx, statueCX - ringR - 25, statueBaseY, statueCX - ringR - 25, statueTopY, '#FFD700');
+  ctx.fillStyle = '#FFD700';
+  ctx.font = 'bold 12px Segoe UI';
+  ctx.textAlign = 'right';
+  ctx.fillText('51cm', statueCX - ringR - 30, (statueBaseY + statueTopY)/2 - 3);
+  ctx.fillText('(20")', statueCX - ringR - 30, (statueBaseY + statueTopY)/2 + 12);
+
+  // Stand height
+  drawArrow(ctx, standX - 18, floorY, standX - 18, standTopY, '#8B7355');
+  ctx.fillStyle = '#a0896a';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'right';
+  ctx.fillText('~70cm', standX - 23, (floorY + standTopY)/2 + 4);
+  ctx.fillText('stand', standX - 23, (floorY + standTopY)/2 + 17);
+
+  // Desk height
+  drawArrow(ctx, deskX + deskW + 15, floorY, deskX + deskW + 15, deskTopY, '#64748b');
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'left';
+  ctx.fillText('75cm', deskX + deskW + 20, (floorY + deskTopY)/2 + 4);
+
+  // Total height label (stand + statue)
+  const totalTopY = statueTopY;
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(standX - 40, totalTopY);
+  ctx.lineTo(standX - 40, floorY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#fcd34d';
+  ctx.font = 'bold 11px Segoe UI';
+  ctx.textAlign = 'right';
+  ctx.fillText('~121cm total', standX - 44, (floorY + totalTopY)/2 - 3);
+  ctx.fillText('(4 feet)', standX - 44, (floorY + totalTopY)/2 + 12);
+
+  // Gap label
+  ctx.fillStyle = '#475569';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'center';
+  const gapCX = (standX + standW + deskX) / 2;
+  ctx.fillText('~30cm gap', gapCX, floorY - 10);
+  drawArrow(ctx, standX + standW + 5, floorY - 15, deskX - 5, floorY - 15, '#475569');
+
+  // "Stand" label
+  ctx.fillStyle = '#a0896a';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Wooden Stand', standX + standW/2, floorY - 5);
+})();
+
+// ====== TOP VIEW ======
+(function() {
+  const c = document.getElementById('top');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, W, H);
+
+  const S = 2.2; // px per cm
+
+  // Wall
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, W, 25);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 25); ctx.lineTo(W, 25); ctx.stroke();
+  ctx.fillStyle = '#475569';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('WALL', W/2, 16);
+
+  // Desk (160x70cm)
+  const deskW = 160 * S;
+  const deskD = 70 * S;
+  const deskX = (W - deskW) / 2 + 40;
+  const deskY = 35;
+
+  const dg = ctx.createLinearGradient(deskX, deskY, deskX, deskY + deskD);
+  dg.addColorStop(0, '#e2e8f0'); dg.addColorStop(1, '#cbd5e1');
+  ctx.fillStyle = dg;
+  roundRect(ctx, deskX, deskY, deskW, deskD, 5);
+  ctx.fill();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1;
+  roundRect(ctx, deskX, deskY, deskW, deskD, 5);
+  ctx.stroke();
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Desk 160×70cm', deskX + deskW/2, deskY + deskD/2 + 4);
+
+  // Laptop on desk
+  const lapW = 35 * S, lapD = 24 * S;
+  const lapX = deskX + 20, lapY = deskY + (deskD - lapD)/2;
+  ctx.fillStyle = '#374151';
+  roundRect(ctx, lapX, lapY, lapW, lapD, 3);
+  ctx.fill();
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = '9px Segoe UI';
+  ctx.fillText('Laptop', lapX + lapW/2, lapY + lapD/2 + 3);
+
+  // Chair
+  const chairCX = deskX + deskW/2 - 20;
+  const chairY = deskY + deskD + 30;
+  ctx.fillStyle = '#374151';
+  ctx.beginPath();
+  ctx.arc(chairCX, chairY + 20, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#4b5563';
+  roundRect(ctx, chairCX - 22, chairY, 44, 30, 8);
+  ctx.fill();
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = '9px Segoe UI';
+  ctx.fillText('Chair', chairCX, chairY + 18);
+
+  // You arrow
+  ctx.fillStyle = '#86efac';
+  ctx.font = 'bold 10px Segoe UI';
+  ctx.fillText('YOU', chairCX, chairY + 58);
+
+  // Stand (beside desk, left side)
+  const standW2 = 40 * S;
+  const standD2 = 40 * S;
+  const standX = deskX - standW2 - 15;
+  const standY = deskY + 10;
+
+  ctx.fillStyle = '#5c4a32';
+  roundRect(ctx, standX, standY, standW2, standD2, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#7a6340';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, standX, standY, standW2, standD2, 4);
+  ctx.stroke();
+
+  // Nataraja base on stand
+  const sCX = standX + standW2/2;
+  const sCY = standY + standD2/2;
+
+  // Ring footprint
+  const ringD = 48 * S * 0.5; // scaled for top view
+  ctx.beginPath();
+  ctx.arc(sCX, sCY, ringD/2, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(218, 165, 32, 0.15)';
+  ctx.fill();
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = '#daa520';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Base
+  ctx.fillStyle = 'rgba(184, 134, 11, 0.7)';
+  roundRect(ctx, sCX - 12, sCY - 7, 24, 14, 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFD700';
+  ctx.font = 'bold 9px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Nataraja', sCX, sCY + 3);
+
+  // Stand label
+  ctx.fillStyle = '#a0896a';
+  ctx.font = '9px Segoe UI';
+  ctx.fillText('Stand ~40×40cm', sCX, standY + standD2 + 14);
+
+  // Sightline from chair to statue
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(255, 215, 0, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(chairCX - 20, chairY);
+  ctx.lineTo(sCX, sCY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#fcd34d';
+  ctx.font = '9px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Easy glance', (chairCX - 20 + sCX)/2 - 15, (chairY + sCY)/2 - 5);
+
+  // Full desk free label
+  ctx.fillStyle = '#86efac';
+  ctx.font = 'bold 10px Segoe UI';
+  ctx.fillText('100% desk free for work!', deskX + deskW/2, deskY + deskD - 12);
+})();
+
+// ====== EYE LEVEL VIEW ======
+(function() {
+  const c = document.getElementById('eyelevel');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0c1221');
+  bg.addColorStop(1, '#1a2540');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const centerY = H * 0.48;
+
+  // Eye level line
+  ctx.strokeStyle = 'rgba(134, 239, 172, 0.5)';
+  ctx.setLineDash([6, 4]);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(20, centerY);
+  ctx.lineTo(W - 20, centerY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#86efac';
+  ctx.font = 'bold 11px Segoe UI';
+  ctx.textAlign = 'left';
+  ctx.fillText('Your seated eye level (~112cm from floor)', 25, centerY - 8);
+
+  // Stand + Statue heights
+  const standH = 70; // cm
+  const statueH = 51; // cm
+  const totalH = standH + statueH; // 121cm
+  const floorFromEye = 112; // eyes at ~112cm from floor
+
+  const pxPerCm = (H - 80) / 140; // scale to fit
+
+  const floorY = centerY + floorFromEye * pxPerCm * 0.45;
+  const standTopY = floorY - standH * pxPerCm * 0.8;
+  const statueTopY = standTopY - statueH * pxPerCm * 0.8;
+
+  // Floor
+  ctx.fillStyle = '#2a3550';
+  ctx.fillRect(0, floorY, W, H - floorY);
+  ctx.strokeStyle = '#3a4a6a';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(W, floorY); ctx.stroke();
+
+  // Stand
+  const stX = W * 0.5 - 30;
+  ctx.fillStyle = '#7a6340';
+  roundRect(ctx, stX, standTopY, 60, floorY - standTopY, 3);
+  ctx.fill();
+
+  // Statue on stand (simplified)
+  const sCX = stX + 30;
+  const sScale = 1.5;
+  drawNataraja(ctx, sCX, standTopY - 1, sScale);
+
+  // Where fire ring center is relative to eye level
+  const ringCenterApprox = standTopY - (51 * pxPerCm * 0.8 * 0.45);
+
+  // Annotation: ring is near eye level
+  ctx.fillStyle = '#FFD700';
+  ctx.font = 'bold 12px Segoe UI';
+  ctx.textAlign = 'left';
+  ctx.fillText('The fire ring sits right', sCX + 70, centerY + 20);
+  ctx.fillText('around your eye level', sCX + 70, centerY + 36);
+  ctx.fillText('when seated — perfect', sCX + 70, centerY + 52);
+  ctx.fillText('viewing angle!', sCX + 70, centerY + 68);
+
+  // Arrow from text to ring area
+  ctx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(sCX + 65, centerY + 30);
+  ctx.lineTo(sCX + 35, centerY);
+  ctx.stroke();
+
+  // Height markers on left
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'right';
+  ctx.fillText('Floor', 70, floorY + 14);
+  ctx.fillText('70cm — Stand top', 70, standTopY + 4);
+  ctx.fillText('121cm — Statue top', 70, statueTopY + 4);
+  ctx.fillText('112cm — Your eyes', 70, centerY + 14);
+
+  // Dashed lines
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 0.5;
+  [floorY, standTopY, statueTopY].forEach(y => {
+    ctx.beginPath(); ctx.moveTo(75, y); ctx.lineTo(stX - 5, y); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+})();
+</script>
+</body>
+</html>

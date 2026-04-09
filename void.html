@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>VOID</title>
+<style>
+* { margin: 0; padding: 0; }
+body { background: #000; overflow: hidden; cursor: crosshair; }
+canvas { display: block; }
+#info { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  color: rgba(255,255,255,0.3); font: 13px monospace; pointer-events: none;
+  letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="info">MOVE MOUSE - SCROLL TO ZOOM - CLICK TO MORPH</div>
+<script>
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl', { antialias: false });
+
+let W, H, mx = 0.5, my = 0.5, zoom = 2.5, morph = 0, morphTarget = 0;
+const resize = () => {
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+  gl.viewport(0, 0, W, H);
+};
+resize();
+addEventListener('resize', resize);
+addEventListener('mousemove', e => { mx = e.clientX / W; my = e.clientY / H; });
+addEventListener('wheel', e => { zoom = Math.max(0.5, Math.min(6, zoom + e.deltaY * 0.003)); });
+addEventListener('click', () => { morphTarget = (morphTarget + 1) % 5; });
+
+const vs = `attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
+
+const fs = `
+precision highp float;
+uniform float t, morph, zoom;
+uniform vec2 res, mouse;
+
+mat2 rot(float a) { float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
+
+// Smooth min for organic blending
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5*(b-a)/k, 0.0, 1.0);
+  return mix(b, a, h) - k*h*(1.0-h);
+}
+
+float sdSphere(vec3 p, float r) { return length(p) - r; }
+float sdTorus(vec3 p, vec2 t) { vec2 q = vec2(length(p.xz)-t.x,p.y); return length(q)-t.y; }
+float sdOctahedron(vec3 p, float s) {
+  p = abs(p);
+  return (p.x+p.y+p.z-s)*0.57735027;
+}
+float sdBox(vec3 p, vec3 b) {
+  vec3 q = abs(p) - b;
+  return length(max(q,0.0)) + min(max(q.x,max(q.y,q.z)),0.0);
+}
+
+// Fractal fold
+vec3 fold(vec3 p) {
+  for(int i = 0; i < 4; i++) {
+    p = abs(p) - 0.5;
+    p.xy *= rot(0.78);
+    p.yz *= rot(0.62);
+  }
+  return p;
+}
+
+float scene(vec3 p) {
+  // Rotate whole scene with mouse
+  p.xz *= rot((mouse.x - 0.5) * 3.14159);
+  p.yz *= rot((mouse.y - 0.5) * 2.0);
+
+  // Slow auto rotation
+  p.xz *= rot(t * 0.15);
+  p.xy *= rot(t * 0.1);
+
+  float m = morph;
+
+  // Shape 0: Fractal box thing
+  vec3 fp = fold(p);
+  float fractal = sdBox(fp, vec3(0.3)) - 0.02;
+
+  // Shape 1: Torus knot-ish
+  vec3 tp = p;
+  tp.xz *= rot(t * 0.3);
+  float torus = sdTorus(tp, vec2(0.8, 0.25));
+  float torus2 = sdTorus(tp.yzx, vec2(0.8, 0.25));
+  float linked = smin(torus, torus2, 0.3);
+
+  // Shape 2: Pulsing octahedron
+  float oct = sdOctahedron(p, 0.9 + sin(t * 2.0) * 0.1);
+
+  // Shape 3: Sphere with holes
+  float sphere = sdSphere(p, 1.0);
+  float holes = sdSphere(p - vec3(sin(t),cos(t*1.3),sin(t*0.7)) * 0.5, 0.5);
+  float holed = max(sphere, -holes);
+
+  // Shape 4: Double helix
+  vec3 hp = p;
+  float angle1 = atan(hp.x, hp.z) + t;
+  float r1 = length(hp.xz) - 0.6;
+  float helix1 = length(vec2(r1, hp.y - sin(angle1 * 2.0) * 0.5)) - 0.12;
+  float helix2 = length(vec2(r1, hp.y + sin(angle1 * 2.0) * 0.5)) - 0.12;
+  float helix = min(helix1, helix2);
+
+  // Morph between shapes
+  float shape;
+  float f = fract(m);
+  float s = smoothstep(0.0, 1.0, f);
+  int idx = int(floor(m));
+
+  // Blend current and next
+  float shapes[5];
+  shapes[0] = fractal;
+  shapes[1] = linked;
+  shapes[2] = oct;
+  shapes[3] = holed;
+  shapes[4] = helix;
+
+  // Manual indexing (WebGL 1 limitation)
+  float a, b;
+  if(idx == 0) a = fractal;
+  else if(idx == 1) a = linked;
+  else if(idx == 2) a = oct;
+  else if(idx == 3) a = holed;
+  else a = helix;
+
+  int nxt = idx + 1;
+  if(nxt >= 5) nxt = 0;
+  if(nxt == 0) b = fractal;
+  else if(nxt == 1) b = linked;
+  else if(nxt == 2) b = oct;
+  else if(nxt == 3) b = holed;
+  else b = helix;
+
+  shape = mix(a, b, s);
+
+  // Ground plane (subtle reflection surface)
+  float ground = p.y + 1.8;
+
+  return min(shape, ground);
+}
+
+vec3 normal(vec3 p) {
+  vec2 e = vec2(0.001, 0);
+  return normalize(vec3(
+    scene(p+e.xyy) - scene(p-e.xyy),
+    scene(p+e.yxy) - scene(p-e.yxy),
+    scene(p+e.yyx) - scene(p-e.yyx)
+  ));
+}
+
+// Ambient occlusion
+float ao(vec3 p, vec3 n) {
+  float o = 0.0;
+  float s = 0.1;
+  for(int i = 0; i < 4; i++) {
+    float d = scene(p + n * s);
+    o += (s - d) / s;
+    s *= 2.0;
+  }
+  return 1.0 - o * 0.15;
+}
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - res * 0.5) / res.y;
+
+  // Camera
+  vec3 ro = vec3(0, 0.3, zoom);
+  vec3 rd = normalize(vec3(uv, -1.2));
+
+  // Color palette
+  float hueBase = t * 0.1;
+  vec3 col1 = 0.5 + 0.5 * cos(6.28 * (hueBase + vec3(0.0, 0.1, 0.2)));
+  vec3 col2 = 0.5 + 0.5 * cos(6.28 * (hueBase + 0.5 + vec3(0.0, 0.1, 0.2)));
+
+  // March
+  float d = 0.0;
+  float total = 0.0;
+  float glow = 0.0;
+  bool hit = false;
+  vec3 p;
+
+  for(int i = 0; i < 100; i++) {
+    p = ro + rd * total;
+    d = scene(p);
+    if(d < 0.001) { hit = true; break; }
+    // Glow accumulation (the magic sauce)
+    glow += exp(-d * 6.0) * 0.015;
+    total += d * 0.8; // Slight understep for better glow
+    if(total > 20.0) break;
+  }
+
+  vec3 color = vec3(0);
+
+  if(hit) {
+    vec3 n = normal(p);
+    vec3 lightDir = normalize(vec3(sin(t * 0.5), 1.0, cos(t * 0.7)));
+    vec3 lightDir2 = normalize(vec3(-1, 0.5, -0.5));
+
+    float diff = max(dot(n, lightDir), 0.0);
+    float diff2 = max(dot(n, lightDir2), 0.0);
+    float spec = pow(max(dot(reflect(rd, n), lightDir), 0.0), 32.0);
+    float fres = pow(1.0 - max(dot(-rd, n), 0.0), 3.0);
+    float occ = ao(p, n);
+
+    // Ground plane gets reflection color
+    if(p.y < -1.75) {
+      color = (col1 * 0.05 + col2 * glow * 2.0) * occ;
+      color += col1 * fres * 0.3;
+    } else {
+      color = col1 * diff * 0.6 + col2 * diff2 * 0.3;
+      color += vec3(1) * spec * 0.5;
+      color += col2 * fres * 0.5;
+      color *= occ;
+    }
+  }
+
+  // Volumetric glow
+  color += col1 * glow * 1.5;
+  color += col2 * glow * 0.8;
+
+  // Background gradient
+  if(!hit) {
+    color += mix(vec3(0.01), vec3(0.02, 0.01, 0.04), uv.y + 0.5) * 0.5;
+  }
+
+  // Vignette
+  vec2 vig = gl_FragCoord.xy / res;
+  color *= 1.0 - 0.4 * length(vig - 0.5);
+
+  // Tone mapping
+  color = color / (1.0 + color);
+  color = pow(color, vec3(0.85));
+
+  gl_FragColor = vec4(color, 1);
+}
+`;
+
+function createShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(s));
+  }
+  return s;
+}
+
+const prog = gl.createProgram();
+gl.attachShader(prog, createShader(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, createShader(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+const pLoc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(pLoc);
+gl.vertexAttribPointer(pLoc, 2, gl.FLOAT, false, 0, 0);
+
+const uTime = gl.getUniformLocation(prog, 't');
+const uRes = gl.getUniformLocation(prog, 'res');
+const uMouse = gl.getUniformLocation(prog, 'mouse');
+const uMorph = gl.getUniformLocation(prog, 'morph');
+const uZoom = gl.getUniformLocation(prog, 'zoom');
+
+function animate(now) {
+  now *= 0.001;
+
+  // Smooth morph transition
+  morph += (morphTarget - morph) * 0.03;
+
+  gl.uniform1f(uTime, now);
+  gl.uniform2f(uRes, W, H);
+  gl.uniform2f(uMouse, mx, my);
+  gl.uniform1f(uMorph, morph);
+  gl.uniform1f(uZoom, zoom);
+
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// Fade out info text
+setTimeout(() => {
+  document.getElementById('info').style.transition = 'opacity 3s';
+  document.getElementById('info').style.opacity = '0';
+}, 5000);
+</script>
+</body>
+</html>
